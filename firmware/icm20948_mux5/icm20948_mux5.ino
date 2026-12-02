@@ -319,16 +319,27 @@ void setup() {
   Wire.begin();
   Wire1.begin();
 
+  delay(200);                                       // let every IMU finish powering up
+
   for (uint8_t i = 0; i < N_IMU; i++) {
     char msg[96];
-    if (!selectImu(i)) {
+    // Long suit cables make a first init attempt fail now and then, so retry before giving up.
+    imuAddr[i] = 0;
+    for (uint8_t attempt = 0; attempt < 5 && !imuAddr[i]; attempt++) {
+      if (attempt) {
+        Serial.printf("# retrying %s (attempt %u)\n", IMUS[i].name, attempt + 1);
+        delay(100);
+      }
+      if (!selectImu(i)) continue;
+      // Adafruit breakout default is 0x69; 0x68 if the SDO/ADR jumper is changed
+      if (icm[i].begin_I2C(0x69, IMUS[i].bus, i))      imuAddr[i] = 0x69;
+      else if (icm[i].begin_I2C(0x68, IMUS[i].bus, i)) imuAddr[i] = 0x68;
+    }
+    if (!imuAddr[i] && !selectImu(i)) {
       snprintf(msg, sizeof msg, "mux %s not answering (needed for %s)", busName(IMUS[i].bus), IMUS[i].name);
       fail(msg);
     }
-    // Adafruit breakout default is 0x69; 0x68 if the SDO/ADR jumper is changed
-    if (icm[i].begin_I2C(0x69, IMUS[i].bus, i))      imuAddr[i] = 0x69;
-    else if (icm[i].begin_I2C(0x68, IMUS[i].bus, i)) imuAddr[i] = 0x68;
-    else {
+    if (!imuAddr[i]) {
       snprintf(msg, sizeof msg, "%s not found on mux %s ch%u", IMUS[i].name, busName(IMUS[i].bus), IMUS[i].ch);
       fail(msg);
     }
