@@ -1,0 +1,44 @@
+{
+  "subject": "S02",
+  "piece": "P3",
+  "intensity": "220W",
+  "drag_factor": "105",
+  "notes": "lead-in at finish",
+  "started": "2026-12-01T16:32:12",
+  "port": "/dev/cu.usbmodem211475901",
+  "lead_in_s": 10,
+  "rows": 20500,
+  "aborted": false,
+  "failed_reads": {
+    "forearm": 0,
+    "upperarm": 0,
+    "chest": 0,
+    "thigh": 0,
+    "shank": 0
+  },
+  "rec_begin": {
+    "seconds": "205",
+    "sample_hz": "100",
+    "n_imu": "5",
+    "accel_range_g": "8",
+    "gyro_range_dps": "1000",
+    "gyro_odr_hz": "100.0",
+    "accel_odr_hz": "102.3",
+    "i2c_hz": "400000",
+    "forearm": "B/Wire1:ch6:0x69",
+    "upperarm": "B/Wire1:ch7:0x69",
+    "chest": "B/Wire1:ch5:0x69",
+    "thigh": "A/Wire:ch2:0x69",
+    "shank": "A/Wire:ch3:0x69"
+  },
+  "rec_end": {
+    "rows": "20500",
+    "late": "0",
+    "max_read_us": "2256",
+    "i2c_errors": "0",
+    "aborted": "0"
+  },
+  "imu_file": "S02_P3_imu.csv",
+  "pm5_file": "S02_P3_pm5.csv",
+  "firmware": "icm20948_mux5"
+}

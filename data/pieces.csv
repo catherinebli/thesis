@@ -1,0 +1,11 @@
+subject,piece,intensity,drag_factor,imu_file,pm5_file,offset_s,ref_segment,use,notes
+Test,T1,,,raw/Test/Test_T1_imu.csv,raw/Test/Test_T1_pm5.csv,,,1,
+S01,P1,140W,105,raw/S01/S01_P1_imu.csv,raw/S01/S01_P1_pm5.csv,,,1,3 min piece; lead-in at finish; stopped by hand after the piece
+S01,P2,180W,105,raw/S01/S01_P2_imu.csv,raw/S01/S01_P2_pm5.csv,,,1,lead-in at finish
+S01,P3,220W,105,raw/S01/S01_P3_imu.csv,raw/S01/S01_P3_pm5.csv,,,1,lead-in at finish
+S02,P1,140W,105,raw/S02/S02_P1_imu.csv,raw/S02/S02_P1_pm5.csv,,,1,lead-in at finish
+S02,P2,180W,105,raw/S02/S02_P2_imu.csv,raw/S02/S02_P2_pm5.csv,,,1,lead-in at finish
+S02,P3,220W,105,raw/S02/S02_P3_imu.csv,raw/S02/S02_P3_pm5.csv,,,1,lead-in at finish
+S03,P1,140W,105,raw/S03/S03_P1_imu.csv,raw/S03/S03_P1_pm5.csv,,,1,lead-in at finish
+S03,P2,180W,105,raw/S03/S03_P2_imu.csv,raw/S03/S03_P2_pm5.csv,,,1,lead-in at finish
+S03,P3,220W,105,raw/S03/S03_P3_imu.csv,raw/S03/S03_P3_pm5.csv,,,1,lead-in at finish
