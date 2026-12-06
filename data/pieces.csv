@@ -1,0 +1,4 @@
+subject,piece,intensity,drag_factor,imu_file,pm5_file,offset_s,ref_segment,use,notes
+S05,P1,140,105,raw/S05/S05_P1_imu.csv,raw/S05/S05_P1_pm5.csv,,,1,
+S05,P2,180,105,raw/S05/S05_P2_imu.csv,raw/S05/S05_P2_pm5.csv,,,1,
+S05,P3,220,105,raw/S05/S05_P3_imu.csv,raw/S05/S05_P3_pm5.csv,,,1,
