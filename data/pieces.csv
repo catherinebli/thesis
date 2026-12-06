@@ -9,3 +9,9 @@ S02,P3,220W,105,raw/S02/S02_P3_imu.csv,raw/S02/S02_P3_pm5.csv,,,1,lead-in at fin
 S03,P1,140W,105,raw/S03/S03_P1_imu.csv,raw/S03/S03_P1_pm5.csv,,,1,lead-in at finish
 S03,P2,180W,105,raw/S03/S03_P2_imu.csv,raw/S03/S03_P2_pm5.csv,,,1,lead-in at finish
 S03,P3,220W,105,raw/S03/S03_P3_imu.csv,raw/S03/S03_P3_pm5.csv,,,1,lead-in at finish
+S04,P1,140W,105,raw/S04/S04_P1_imu.csv,raw/S04/S04_P1_pm5.csv,,,1,lead-in at finish; 10 s ramp to wattage before piece
+S04,P2,180W,105,raw/S04/S04_P2_imu.csv,raw/S04/S04_P2_pm5.csv,,,1,lead-in at finish; 10 s ramp to wattage before piece
+S04,P3,220W,105,raw/S04/S04_P3_imu.csv,raw/S04/S04_P3_pm5.csv,,,1,lead-in at finish; 10 s ramp to wattage before piece
+S06,P1,140W,105,raw/S06/S06_P1_imu.csv,raw/S06/S06_P1_pm5.csv,,,1,lead-in at finish; 10 s ramp to wattage before piece
+S06,P2,180W,105,raw/S06/S06_P2_imu.csv,raw/S06/S06_P2_pm5.csv,,,1,"lead-in at finish; 10 s ramp to wattage before piece; chest IMU reset at 182 s, reads 0 after"
+S06,P3,220W,105,raw/S06/S06_P3_imu.csv,raw/S06/S06_P3_pm5.csv,,,1,"lead-in at finish; 10 s ramp to wattage before piece; chest IMU reset at ~22 s, reads 0 for the rest of the piece"
