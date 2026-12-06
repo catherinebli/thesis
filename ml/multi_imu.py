@@ -77,6 +77,11 @@ def load_suit(source, segments=None) -> dict[str, pd.DataFrame]:
         missing = [v for v in cols.values() if v not in df]
         if missing:
             raise ValueError(f"segment {s!r} is missing columns {missing}")
+        # An IMU that reset mid-piece wakes up asleep and reads exactly 0 on every
+        # channel; a working one never does (noise). Treat those rows as failed reads.
+        dead = (df[list(cols.values())] == 0).all(axis=1)
+        if dead.any():
+            df.loc[dead, list(cols.values())] = np.nan
         out[s] = ip.load_imu(df, columns=cols, acc_unit="mps2", gyr_unit="rads")
     return out
 
