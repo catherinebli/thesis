@@ -2,11 +2,7 @@ Data collection 1 utilizing unilateral 5 IMU, prototype 1. Data to be processed 
 
 Prototype: Prototype 1 - Full-body Unilateral 5 IMU device
 Placements of the IMU: Left side of the body on - chest, upper arm, forearm, thigh, shank
-Three subjects on the 2026 Harvard Lightweight Mens Rowing Team
-
-Subject 1: Alberto Lasso, 177cm, weight 68.5kg
-Subject 2: Doug Bassi, 175cm, weight 75kg
-Subject 3: Herbie Austin-Baker, 180cm, weight 78kg
+Five subjects on the 2026 Harvard Lightweight Mens Rowing Team
 
 Procedure:
 The test subjects were told how the experimental erging pieces would run before the experimental data was collected. There are three pieces at stroke rate 20 spm and watts of 140, 180, and 220 respectively that would be recorded. At the start of each piece, the subject would sit still for 15 seconds at the finish position holding the erg handle to calibrate the baseline for the IMUs. Then, the data collection would begin, and the subject would have 10 seconds to get to the target watt range. Data was collected for 3 minutes after this point.
@@ -16,17 +12,17 @@ To reduce the amount of error in the recorded data, we made sure to tell the sub
 The experimental process was as follows:
 
 Experiment 1: 140 watts +/- 5 watts
-15 seconds at finish to calibrate
+10 seconds at finish to calibrate
 10 seconds to get up to 140
 3 minutes at 140 watts at r20 +/- 1
 
 Experiment 2: 180 watts +/- 5 watts
-15 seconds at finish to calibrate
+10 seconds at finish to calibrate
 10 seconds to get up to 180
 3 minutes at 180 watts at r20 +/- 1
 
 Experiment 3: 220 watts +/- 5 watts
-15 seconds at finish to calibrate
+10 seconds at finish to calibrate
 10 seconds to get up to 220
 3 minutes at 220 watts at r20 +/- 1
 

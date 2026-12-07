@@ -1,0 +1,55 @@
+{
+  "model": "../models/runs/20261207-132328_baseline_all_imus/ee_model.npz",
+  "evaluated": "2026-12-07T14:13:40",
+  "code_version": "7f6c6b2+changes",
+  "sessions": "/Users/catherineli/Documents/GitHub/thesis/data/test_sessions.csv",
+  "pieces": [
+    "P1",
+    "P2"
+  ],
+  "crops": {
+    "P2": 180.0
+  },
+  "baseline_watts": 179.7,
+  "overall": {
+    "strokes": 110,
+    "mae_watts": 9.4,
+    "mean_error_watts": -6.93,
+    "baseline_mae_watts": 22.33,
+    "r2_watts": 0.653,
+    "mean_actual_watts": 158.9,
+    "mean_predicted_watts": 152.0
+  },
+  "per_piece": [
+    {
+      "strokes": 59,
+      "mae_watts": 4.52,
+      "mean_error_watts": 0.1,
+      "baseline_mae_watts": 39.01,
+      "r2_watts": -0.533,
+      "mean_actual_watts": 140.7,
+      "mean_predicted_watts": 140.8,
+      "piece": "P1",
+      "t_end_s": null,
+      "scored_span_s": 178.2,
+      "energy_err_pct": 0.04,
+      "sync": "imu_first_drive",
+      "warning": null
+    },
+    {
+      "strokes": 51,
+      "mae_watts": 15.06,
+      "mean_error_watts": -15.06,
+      "baseline_mae_watts": 3.03,
+      "r2_watts": -14.876,
+      "mean_actual_watts": 180.0,
+      "mean_predicted_watts": 164.9,
+      "piece": "P2",
+      "t_end_s": 180.0,
+      "scored_span_s": 153.1,
+      "energy_err_pct": -7.46,
+      "sync": "imu_first_drive",
+      "warning": null
+    }
+  ]
+}

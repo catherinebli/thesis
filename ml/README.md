@@ -58,7 +58,7 @@ flowchart TD
     FIT --> RUN2[models/runs/date-time_name/<br/>ee_model.npz]
     RUN --> IDX[models/runs/index.csv<br/>one line per run]
 
-    RUN2 --> EV[run_session.py, per piece<br/>later: evaluate.py, all of S06]
+    RUN2 --> EV[run_session.py, per piece<br/>evaluate.py: S06 P1 + P2 to 180 s]
     TE --> EV
 ```
 
@@ -72,7 +72,7 @@ The same flow as plain text:
                                                   └─► plot_sync_check.py ──► figures/sync_check/
 
  train_sessions.csv ──► train_model.py ──► models/runs/<date-time>_<name>/  (+ index.csv)
- final model + S06  ──► run_session.py (per piece)  ← later: evaluate.py
+ final model + S06  ──► run_session.py (per piece)  ← evaluate.py (S06 test)
 ```
 
 ## Running it
@@ -210,15 +210,24 @@ first stroke or two properly (first logged stroke at ~7.5 s with a 59–70 spm
 rate), so their alignment is uncertain by one stroke. The cost is small
 (~2–3 W per stroke, since watts are steady within a piece); they are kept.
 
-**Not built yet:** `evaluate.py`, to score the final model on all of S06's
-pieces (per-stroke error, R², energy error, vs the guess-the-average
-baseline), dropping the same first 10 s from prediction and label.
+**S06 test (`evaluate.py`):** the chest IMU on S06 fails partway. It writes
+exact zeros rather than missing values, so the cleaning step does not catch it.
+The failure starts at 182.1 s in P2 and at 21.5 s in P3. Only P1 (whole) and
+P2 (strokes ending before 180 s, about 153 s of rowing) are scored with the
+5-IMU model:
+
+    .venv/bin/python ml/evaluate.py models/runs/<run>/ee_model.npz --pieces P1,P2 --crop P2=180
+
+This writes `models/runs/<run>/test_S06/predictions.csv` and `summary.json`.
+Baseline model (`20261207-132328_baseline_all_imus`): MAE 9.4 W vs 22.3 W for
+guess-the-average, R² 0.65 over 110 strokes (P1 4.5 W, P2 15.1 W too low).
 
 ## Module map
 
 | File | Role |
 |---|---|
 | `train_model.py` | Train + cross-validate; writes a run folder |
+| `evaluate.py` | Score a saved model on held-out sessions (S06), with per-piece crops |
 | `run_session.py` | Apply a saved model to one recording → kcal per stroke (optionally vs erg) |
 | `make_sessions.py` | Build session lists from the data folders |
 | `plot_sync_check.py` | Sync check plots |
