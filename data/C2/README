@@ -1,10 +1,10 @@
-#Data collection 1 utilizing unilateral 5 IMU, prototype 1. Data to be processed using the asynchronous data model. 
+Data collection 1 utilizing unilateral 5 IMU, prototype 1. Data to be processed using the asynchronous data model. 
 
 Prototype: Prototype 1 - Full-body Unilateral 5 IMU device
 Placements of the IMU: Left side of the body on - chest, upper arm, forearm, thigh, shank
 Three subjects on the 2026 Harvard Lightweight Mens Rowing Team
 
-Subject 1: Alberto Lasso, 177cm, weight 151 lbs
+Subject 1: Alberto Lasso, 177cm, weight 68.5kg
 Subject 2: Doug Bassi, 175cm, weight 75kg
 Subject 3: Herbie Austin-Baker, 180cm, weight 78kg
 

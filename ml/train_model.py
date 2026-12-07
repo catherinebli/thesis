@@ -6,11 +6,20 @@ energy.py); swap the label function when calorimetry data exists.
 
 One session:
     python ml/train_model.py --imu data/raw_000.bin --erg data/pm5_000.csv \\
-        --mass 72 --height 1.83 --age 22 --sex M -o models/ee_model.npz
+        --mass 72 --height 1.83 --age 22 --sex M --name first_try
 
 Several sessions (CSV with columns imu, erg, subject_id, mass_kg, height_m,
 age, sex and optionally offset_s; paths relative to the CSV):
-    python ml/train_model.py --sessions sessions.csv -o models/ee_model.npz
+    python ml/train_model.py --sessions sessions.csv --name first_try
+
+Each run gets its own folder, models/runs/<date-time>[_name]/, holding
+  ee_model.npz          the final model (refit on all sessions)
+  cv_predictions.csv    one row per stroke, predicted by the CV model that did
+                        not see that stroke's group (P_met W and erg watts)
+  summary.json          settings, code version, headline and per-fold results
+  features/             the feature table of each session
+and adds one line to models/runs/index.csv, to compare runs. --name labels a
+run (e.g. --name upperarm_only); -o PATH saves to an exact path instead.
 
 CV groups: subjects if >= 2, else sessions if >= 2, else contiguous time
 blocks of the single session. Single-session CV checks that the pipeline
@@ -20,6 +29,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import sys
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +41,21 @@ import ee_model as em
 import multi_imu as mi
 from energy import K_REST, MET_RATIO, Subject, label_from_pm5
 from stroke_detection import N_BINS
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNS = ROOT / "models" / "runs"
+
+
+def git_version() -> str:
+    """Short commit hash, with '+changes' if the working tree has edits."""
+    try:
+        h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                           text=True, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "ml"], cwd=ROOT,
+                               capture_output=True, text=True).stdout.strip()
+        return h + ("+changes" if dirty else "")
+    except Exception:
+        return "unknown"
 
 
 def build_session(imu, erg, subject: Subject, args, offset_s=None) -> tuple[pd.DataFrame, pd.Series, pd.DataFrame, dict]:
@@ -59,7 +86,10 @@ def main() -> int:
     ap.add_argument("--met-ratio", type=float, default=MET_RATIO)
     ap.add_argument("--k-rest", type=float, default=K_REST)
     ap.add_argument("--blocks", type=int, default=5, help="time blocks for single-session CV")
-    ap.add_argument("-o", "--out", default="models/ee_model.npz")
+    ap.add_argument("--name", default="", help="short label for this run, e.g. upperarm_only")
+    ap.add_argument("--runs-dir", type=Path, default=RUNS,
+                    help="each run gets its own folder here (default models/runs)")
+    ap.add_argument("-o", "--out", help="save the model to this exact path instead of a run folder")
     args = ap.parse_args()
 
     if args.imu:
@@ -73,8 +103,17 @@ def main() -> int:
         rows = [{**r, "imu": str(base / r["imu"]), "erg": str(base / r["erg"])}
                 for r in tab.to_dict("records")]
 
-    out = Path(args.out)
+    started = datetime.now()
+    if args.out:
+        out = Path(args.out)
+        run_dir = out.parent
+    else:
+        stamp = started.strftime("%Y%m%d-%H%M%S")
+        run_dir = args.runs_dir / (f"{stamp}_{args.name}" if args.name else stamp)
+        out = run_dir / "ee_model.npz"
+    run_dir.mkdir(parents=True, exist_ok=True)
     Xs, ys, durs, subj_ids, sess_ids, imus_seen = [], [], [], [], [], None
+    info_rows = []      # per-stroke identifiers for cv_predictions.csv
     for k, r in enumerate(rows):
         subj = Subject(float(r["mass_kg"]), float(r["height_m"]), float(r["age"]), str(r["sex"]),
                        str(r["subject_id"]))
@@ -93,9 +132,14 @@ def main() -> int:
         imus_seen, ref_imu = info["imus"], info["ref_imu"]
         tab = pd.concat([used[["erg_stroke", "t_start", "duration_s", "watts"]],
                          y.rename("label_P_met_W"), X.drop(columns="duration_s")], axis=1)
-        feat_path = out.parent / f"{Path(r['imu']).stem}_features.csv"
+        feat_path = run_dir / "features" / f"{Path(r['imu']).stem}_features.csv"
         feat_path.parent.mkdir(parents=True, exist_ok=True)
         tab.to_csv(feat_path, index=False)
+        info_rows.append(pd.DataFrame({
+            "subject": subj.id, "piece": r.get("piece", Path(r["imu"]).stem),
+            "erg_stroke": used.erg_stroke.to_numpy(), "t_start": used.t_start.to_numpy(),
+            "duration_s": used.duration_s.to_numpy(), "actual_watts": used.watts.to_numpy(),
+            "label_P_met_W": y.to_numpy(), "P_rest_W": subj.rest_watts(args.k_rest)}))
         Xs.append(X); ys.append(y.to_numpy()); durs.append(used.duration_s.to_numpy())
         subj_ids += [subj.id] * len(X); sess_ids += [k] * len(X)
 
@@ -115,6 +159,45 @@ def main() -> int:
     model, rep = em.fit_ee_model(X, y, groups, dur, meta=meta)
     model.save(out)
 
+    # Held-out predictions: each stroke predicted by the outer-CV model that did
+    # not see its group (subject / session / time block).
+    cv = pd.concat(info_rows, ignore_index=True)
+    cv.insert(1, "cv_group", groups)
+    cv["predicted_P_met_W"] = rep["cv_pred"]
+    cv["predicted_watts"] = (cv.predicted_P_met_W - cv.P_rest_W) / args.met_ratio
+    cv["error_watts"] = cv.predicted_watts - cv.actual_watts
+    cv_path = run_dir / "cv_predictions.csv"
+    cv.drop(columns="P_rest_W").round(2).to_csv(cv_path, index=False)
+
+    # Run record: summary.json in the run folder + one line in runs/index.csv.
+    err = cv.error_watts.abs()
+    base_w = np.array([cv.actual_watts[groups != g].mean() for g in groups])
+    ss_res = (cv.error_watts ** 2).sum()
+    ss_tot = ((cv.actual_watts - cv.actual_watts.mean()) ** 2).sum()
+    headline = dict(mae_watts=round(float(err.mean()), 2),
+                    baseline_mae_watts=round(float(np.abs(base_w - cv.actual_watts).mean()), 2),
+                    r2_watts=round(float(1 - ss_res / ss_tot), 3) if ss_tot > 0 else None,
+                    mean_abs_energy_err_pct=round(rep["mean_abs_energy_err_pct"], 2))
+    per_group = (cv.assign(abs_err=err).groupby("cv_group")
+                 .agg(strokes=("abs_err", "size"), mae_watts=("abs_err", "mean"),
+                      mean_error_watts=("error_watts", "mean")).round(2))
+    summary = dict(run=run_dir.name, name=args.name, started=started.isoformat(timespec="seconds"),
+                   code_version=git_version(), command=" ".join(sys.argv),
+                   sessions=args.sessions or args.imu, n_sessions=len(rows),
+                   subjects=sorted(set(subj_ids)), n_strokes=int(len(y)),
+                   n_features=int(X.shape[1]), imus=imus_seen, ref_imu=ref_imu, cv_groups=gtype,
+                   alpha_final=model.meta["alpha"], **headline,
+                   per_group=per_group.reset_index().to_dict("records"),
+                   folds=rep["folds"],
+                   settings=dict(n_bins=args.n_bins, met_ratio=args.met_ratio, k_rest=args.k_rest))
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
+    if not args.out:
+        idx = args.runs_dir / "index.csv"
+        line = pd.DataFrame([{k: summary[k] for k in ("run", "name", "started", "code_version",
+                                                       "n_sessions", "n_strokes", "n_features")}
+                             | {"imus": ",".join(imus_seen), **headline}])
+        line.to_csv(idx, mode="a", header=not idx.exists(), index=False)
+
     print(f"\nCV by {gtype} ({len(np.unique(groups))} folds, {len(y)} strokes, {X.shape[1]} features):")
     print(pd.DataFrame(rep["folds"]).round(2).to_string(index=False))
     print(f"\nper-stroke MAE {rep['mae_W']:.1f} W ({rep['mape_pct']:.1f} %), R^2 {rep['r2']:.2f}; "
@@ -127,7 +210,10 @@ def main() -> int:
     if rep["mae_W"] >= rep["baseline_mae_W"]:
         print("NOTE: the model does not beat predicting the mean - the labels may not vary "
               "enough (record several effort levels) or there is too little data.")
-    print(f"\nmodel: {out}  (alpha {model.meta['alpha']:.3g})")
+    print(f"\nin erg watts: held-out MAE {headline['mae_watts']:.1f} W vs guess-the-average "
+          f"{headline['baseline_mae_watts']:.1f} W, R^2 {headline['r2_watts']}")
+    print(f"\nrun folder: {run_dir}")
+    print(f"  model {out.name} (alpha {model.meta['alpha']:.3g}), cv_predictions.csv, summary.json, features/")
     print(json.dumps({k: model.meta[k] for k in ("imus", "ref_imu", "label_source", "met_ratio")}))
     return 0
 

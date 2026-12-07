@@ -14,12 +14,16 @@ Why both
 Pipeline
 --------
 1. load_c2_strokes   : read the PM5 CSV, flag unreliable strokes
-                       (first `skip_first`, missing spm, rate outliers,
+                       (first `skip_s` seconds of rowing while the rower
+                       settles at the target watts, missing spm, rate outliers,
                        double-logged strokes).
-2. imu_onset         : PM5 timer starts on the first pull of the flywheel, so
-                       t_erg = 0 <-> the IMU's first movement after the rower
-                       sits still. This is the coarse clock offset tau0.
-                       (Or pass offset_s from a manual sync.)
+2. first drive       : PM5 timer starts on the first pull of the flywheel, so
+                       t_erg = 0 <-> the first IMU catch at/after the rower
+                       starts moving (imu_onset). Not the onset itself: a rower
+                       waiting at the finish slides to the catch first, which
+                       doesn't start the timer and, if used as t_erg = 0, shifts
+                       every label by one stroke. This is the coarse clock
+                       offset tau0. (Or pass offset_s from a manual sync.)
 3. fine offset       : the PM logs each stroke a roughly constant delay after
                        its catch (around the end of the drive). Search one
                        stroke period for the single offset Delta that best
@@ -64,12 +68,15 @@ _C2_COLS = {  # normalised substring -> canonical name
 }
 
 
-def load_c2_strokes(path, skip_first: int = 5, rate_tol: float = 0.2,
+def load_c2_strokes(path, skip_s: float = 10.0, skip_first: int = 0, rate_tol: float = 0.2,
                     rate_win: int = 15) -> pd.DataFrame:
     """Read a Concept2 stroke-data CSV and flag reliable strokes.
 
-    skip_first: number of strokes at the start to treat as unreliable
-                (start sequence / flywheel spin-up).
+    skip_s:     strokes logged less than this many seconds after the first
+                logged stroke are unreliable: the rower is still getting up to
+                the target watts (protocol: 10 s).
+    skip_first: also treat at least this many strokes at the start as
+                unreliable (flywheel spin-up), whichever drops more.
     rate_tol:   a stroke is a rate outlier if its spm differs from the centred
                 rolling median (rate_win strokes) by more than this fraction.
     """
@@ -86,10 +93,14 @@ def load_c2_strokes(path, skip_first: int = 5, rate_tol: float = 0.2,
         raise ValueError(f"no time column found in {list(raw.columns)}")
     if "erg_stroke" not in df:
         df.insert(0, "erg_stroke", np.arange(1, len(df) + 1))
-    df = df.sort_values("t_erg").reset_index(drop=True)
+    # Logbook exports can end with an empty row whose time resets to ~0; drop
+    # rows that go back in time instead of letting the sort move them first.
+    t = df.t_erg.to_numpy(float)
+    back = np.r_[False, t[1:] < np.maximum.accumulate(t)[:-1]]
+    df = df[~back].sort_values("t_erg").reset_index(drop=True)
 
     reasons = pd.Series("", index=df.index)
-    reasons[df.index < skip_first] += "start;"
+    reasons[(df.index < skip_first) | (df.t_erg < df.t_erg.iloc[0] + skip_s)] += "start;"
     if "spm" in df:
         reasons[df.spm.isna()] += "no_spm;"
         med = df.spm.rolling(rate_win, center=True, min_periods=3).median()
@@ -194,11 +205,25 @@ def sync_strokes(clean: pd.DataFrame, erg: pd.DataFrame, fs: float | None = None
 
     # --- coarse: PM timer zero in IMU time ----------------------------------
     if offset_s is None:
-        tau0 = imu_onset(clean, fs)
-        diag["sync"] = "imu_onset"
-        if tau0 < 1.0:
+        # The PM5 timer starts on the first pull of the flywheel, i.e. the first
+        # drive, not the first movement: a rower who waits at the finish first
+        # slides up to the catch without loading the flywheel. Anchor on the
+        # first IMU catch at/after the movement onset (if the rower waits at the
+        # catch, that catch coincides with the onset).
+        onset = imu_onset(clean, fs)
+        diag["onset_s"] = onset
+        after = imu_catches[imu_catches >= onset - 0.3]
+        if len(after) == 0:
+            raise ValueError("no IMU catch found after movement onset")
+        tau0 = float(after[0])
+        diag["sync"] = "imu_first_drive"
+        if onset < 1.0:
             diag["warning"] = ("IMU movement starts <1 s into the recording - no still "
                                "lead-in, onset sync is unreliable; pass offset_s.")
+        if tau0 - onset > 0.9 * period:
+            diag["warning"] = (diag.get("warning", "") + f" First IMU catch is {tau0 - onset:.1f} s "
+                               "after movement onset (longer than a recovery) - the first "
+                               "drive may have been missed; check the plot or pass offset_s.").strip()
     else:
         tau0 = float(offset_s)
         diag["sync"] = "manual"

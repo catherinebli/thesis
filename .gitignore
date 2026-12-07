@@ -1,3 +1,5 @@
 .venv/
 __pycache__/
 *.pyc
+# per-run feature tables are rebuilt on every training run
+models/runs/*/features/
