@@ -25,7 +25,7 @@ import pandas as pd
 
 import ee_model as em
 import multi_imu as mi
-from energy import Subject, label_from_pm5
+from energy import J_PER_KCAL, Subject, label_from_pm5
 from train_model import ROOT, git_version
 
 
@@ -88,6 +88,9 @@ def main() -> int:
                            "P_rest_W": p_rest, "predicted_P_met_W": pred.round(2),
                            "predicted_watts": pw.round(2)})
         df["error_watts"] = (df.predicted_watts - df.actual_watts).round(2)
+        # per-stroke metabolic energy: P_met (W) x stroke duration (s) -> kcal
+        df["actual_kcal"] = (y * df.duration_s / J_PER_KCAL).round(4)
+        df["predicted_kcal"] = (pred * df.duration_s / J_PER_KCAL).round(4)
         rows.append(df)
 
         e_true, e_pred = np.sum(y * df.duration_s), np.sum(pred * df.duration_s)
